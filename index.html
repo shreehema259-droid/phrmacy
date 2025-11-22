@@ -1,0 +1,741 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pharmacy App - Prototype</title>
+<style>
+  /* Basic reset & layout */
+  :root{--accent:#0b8f6c;--muted:#666;--card:#fff;--bg:#f4f6f8}
+  *{box-sizing:border-box}
+  body{font-family:Arial,system-ui,-apple-system,Segoe UI,Roboto; margin:0; background:var(--bg); color:#222}
+  header{background:var(--accent); color:#fff; padding:14px 16px; display:flex;align-items:center; justify-content:space-between}
+  header h1{margin:0;font-size:20px}
+  nav a{color:#fff; margin-left:12px; text-decoration:none; font-weight:600}
+  .container{max-width:1100px;margin:18px auto;padding:0 12px}
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:20px}
+  .card{background:var(--card); padding:14px;border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+  .search-row{display:flex; gap:8px; margin-bottom:12px}
+  input,select,textarea,button{padding:8px;border-radius:6px;border:1px solid #ddd; font-size:14px}
+  button{cursor:pointer}
+  .products{display:flex;flex-wrap:wrap;gap:12px}
+  .product{width:220px;padding:10px;border-radius:8px;border:1px solid #eee;background:#fff}
+  .product h3{margin:6px 0 6px;font-size:16px}
+  .muted{color:var(--muted); font-size:13px}
+  .price{font-weight:700}
+  .small{font-size:13px}
+  .cart-list{display:flex;flex-direction:column;gap:8px}
+  .cart-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:6px;background:#fafafa}
+  .actions{display:flex;gap:8px}
+  footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px;padding:14px}
+  .topbar{display:flex;gap:8px;align-items:center}
+  .badge{background:#fff;color:var(--accent);padding:4px 8px;border-radius:20px;font-weight:700;border:1px solid rgba(0,0,0,0.05)}
+  .link-btn{background:transparent;border:none;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0}
+  /* responsive */
+  @media(max-width:880px){.grid{grid-template-columns:1fr;}.product{width:48%}}
+  @media(max-width:520px){.product{width:100%}}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal .card{width:520px;max-width:96%}
+  .hidden{display:none}
+  .admin-badge{background:#fff;color:#000;padding:3px 8px;border-radius:6px;font-weight:700}
+  .file-note{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:14px">
+    <h1>Pharmacy App</h1>
+    <div class="badge" id="userBadge">Guest</div>
+  </div>
+  <div class="topbar">
+    <nav>
+      <a href="#" data-view="home">Home</a>
+      <a href="#" data-view="tips">Health Tips</a>
+      <a href="#" data-view="consult">Consultation</a>
+      <a href="#" data-view="orders">Orders</a>
+    </nav>
+    <div style="width:12px"></div>
+    <button id="loginBtn">Login / Signup</button>
+    <button id="adminBtn" class="link-btn">Admin</button>
+  </div>
+</header>
+
+<main class="container" id="app">
+  <div class="grid">
+
+    <!-- LEFT: main content -->
+    <div id="mainColumn">
+      <!-- Search and filters -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2 style="margin:0">Available Medicines</h2>
+            <div class="muted">Browse, search and add to cart</div>
+          </div>
+          <div class="muted small">Local prototype — data stored in browser</div>
+        </div>
+
+        <div style="margin-top:12px" id="homeView">
+          <div class="search-row">
+            <input id="searchInput" placeholder="Search medicines (name, company)..." />
+            <select id="categoryFilter">
+              <option value="">All categories</option>
+              <option>Analgesic</option>
+              <option>Antibiotic</option>
+              <option>Vitamins</option>
+              <option>Others</option>
+            </select>
+            <select id="sortBy">
+              <option value="name">Sort: Name</option>
+              <option value="price">Sort: Price low→high</option>
+              <option value="stock">Sort: In-stock first</option>
+            </select>
+            <button id="addSampleBtn">Add sample data</button>
+          </div>
+
+          <div class="products" id="productsContainer">
+            <!-- product cards inserted here -->
+          </div>
+        </div>
+
+        <!-- Health Tips -->
+        <div id="tipsView" class="hidden card" style="margin-top:12px">
+          <h3>Health Tips</h3>
+          <ul>
+            <li>Store medicines in a cool, dry place away from children.</li>
+            <li>Always check expiry date before use.</li>
+            <li>Finish antibiotics as prescribed — don't stop early.</li>
+            <li>Consult a doctor for persistent symptoms.</li>
+            <li>Keep prescriptions and medical history handy.</li>
+          </ul>
+        </div>
+
+        <!-- Consultation -->
+        <div id="consultView" class="hidden card" style="margin-top:12px">
+          <h3>Request Online Consultation</h3>
+          <div class="muted small">A doctor will contact you (mock)</div>
+          <form id="consultForm" style="margin-top:8px">
+            <input id="consultSubject" placeholder="Subject (e.g., cough, fever)" required />
+            <textarea id="consultNote" rows="3" placeholder="Describe your symptoms..."></textarea>
+            <button type="submit">Request Consultation</button>
+          </form>
+        </div>
+
+        <!-- Orders view -->
+        <div id="ordersView" class="hidden card" style="margin-top:12px">
+          <h3>Your Orders</h3>
+          <div id="ordersList" style="margin-top:8px"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: Cart & account -->
+    <aside>
+      <div class="card">
+        <h3>Cart <span id="cartCount" class="muted small">0 items</span></h3>
+        <div id="cartList" class="cart-list" style="margin-top:8px;min-height:60px">
+          <!-- cart items -->
+        </div>
+        <div style="margin-top:12px; display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="muted small">Total:</div>
+            <div style="font-size:18px;font-weight:700" id="cartTotal">₹0</div>
+          </div>
+          <div>
+            <button id="checkoutBtn">Checkout</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h4>Account</h4>
+        <div id="accountArea">
+          <div class="muted">Please login or signup to save orders.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h4>Admin Panel</h4>
+        <div id="adminArea">
+          <div class="muted small">Login as admin to add/edit products</div>
+          <div style="margin-top:8px">
+            <button id="openAdminPanelBtn">Open Admin Panel</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <footer>Prototype pharmacy app — data saved locally. To move to real backend, use Firebase or Node + DB.</footer>
+</main>
+
+<!-- MODALS -->
+<div id="modal" class="modal hidden" role="dialog" aria-hidden="true">
+  <div class="card" id="modalCard">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="modalTitle">Modal</h3>
+      <button id="closeModal">Close</button>
+    </div>
+    <div id="modalBody" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<script>
+/* ====== Simple Pharmacy App (localStorage) ======
+   - Keeps everything in browser localStorage
+   - Admin password: admin123
+   - Designed as a prototype. Replace storage with backend later.
+=================================================*/
+
+const LS_KEYS = { PRODUCTS:'ph_products_v1', CART:'ph_cart_v1', USERS:'ph_users_v1', SESSION:'ph_session_v1', ORDERS:'ph_orders_v1', CONSULT:'ph_consult_v1' }
+
+function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9) }
+
+// ---------- Utilities ----------
+function $(s){ return document.querySelector(s) }
+function $all(s){ return document.querySelectorAll(s) }
+function save(key, val){ localStorage.setItem(key, JSON.stringify(val)) }
+function load(key, def){ try{ const v=JSON.parse(localStorage.getItem(key)); return v==null?def:v }catch(e){return def} }
+
+// ---------- Initial sample data ----------
+function addSampleData(){
+  let products = load(LS_KEYS.PRODUCTS, []);
+  if(products.length>0){ alert('Sample data exists — app already has products.'); return }
+  products = [
+    {id:uid('p'), name:'Paracetamol 500mg', company:'MediPharm', category:'Analgesic', price:20, stock:120, description:'Pain relief and fever reducer.'},
+    {id:uid('p'), name:'Azithromycin 250mg', company:'HealthCorp', category:'Antibiotic', price:90, stock:40, description:'Antibiotic for infections.'},
+    {id:uid('p'), name:'Vitamin C 500mg', company:'NutriPlus', category:'Vitamins', price:150, stock:60, description:'Immune support.'},
+    {id:uid('p'), name:'Cough Syrup 100ml', company:'CureAll', category:'Others', price:85, stock:30, description:'Soothes cough.'},
+    {id:uid('p'), name:'Ibuprofen 200mg', company:'PainAway', category:'Analgesic', price:35, stock:50, description:'Reduces inflammation.'}
+  ];
+  save(LS_KEYS.PRODUCTS, products);
+  renderProducts();
+  alert('Sample products added.');
+}
+
+// ---------- Authentication ----------
+function getUsers(){ return load(LS_KEYS.USERS, []) }
+function saveUsers(u){ save(LS_KEYS.USERS, u) }
+function getSession(){ return load(LS_KEYS.SESSION, null) }
+function setSession(sess){ save(LS_KEYS.SESSION, sess) }
+function logout(){
+  localStorage.removeItem(LS_KEYS.SESSION);
+  renderAuthArea();
+  renderUserBadge();
+}
+
+function signup(email, name, password){
+  const users = getUsers();
+  if(users.some(u=>u.email===email)) return {ok:false, msg:'Email already used'};
+  const user = {id:uid('u'), email, name, password, isAdmin:false};
+  users.push(user);
+  saveUsers(users);
+  setSession({userId:user.id});
+  return {ok:true,user};
+}
+function login(email, password){
+  const users = getUsers();
+  const user = users.find(u=>u.email===email && u.password===password);
+  if(!user) return {ok:false};
+  setSession({userId:user.id});
+  return {ok:true,user};
+}
+function currentUser(){
+  const s = getSession();
+  if(!s) return null;
+  const users = getUsers();
+  return users.find(u=>u.id===s.userId) || null;
+}
+
+// ---------- Products ----------
+function getProducts(){ return load(LS_KEYS.PRODUCTS, []) }
+function saveProducts(p){ save(LS_KEYS.PRODUCTS, p) }
+
+function renderProducts(){
+  const cont = $('#productsContainer');
+  cont.innerHTML = '';
+  let products = getProducts();
+  const q = $('#searchInput').value.trim().toLowerCase();
+  const category = $('#categoryFilter').value;
+  const sort = $('#sortBy').value;
+
+  if(q) products = products.filter(p => (p.name + ' ' + p.company + ' ' + p.description).toLowerCase().includes(q));
+  if(category) products = products.filter(p=>p.category === category);
+
+  if(sort === 'price') products.sort((a,b)=>a.price-b.price);
+  else if(sort==='stock') products.sort((a,b)=> (b.stock>0?0:1) - (a.stock>0?0:1));
+  else products.sort((a,b)=> a.name.localeCompare(b.name));
+
+  if(products.length===0){ cont.innerHTML = '<div class="muted">No products found.</div>'; return }
+  for(const p of products){
+    const el = document.createElement('div'); el.className='product card';
+    el.innerHTML = `
+      <h3>${p.name}</h3>
+      <div class="muted small">${p.company} · ${p.category}</div>
+      <p class="muted small">${p.description || ''}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <div>
+          <div class="price">₹${p.price}</div>
+          <div class="muted small">${p.stock>0? p.stock + ' in stock' : 'Out of stock'}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button data-add="${p.id}">Add</button>
+          <button data-view="${p.id}" class="link-btn">View</button>
+        </div>
+      </div>`;
+    cont.appendChild(el);
+  }
+}
+
+// ---------- Cart ----------
+function getCart(){ return load(LS_KEYS.CART, []) }
+function saveCart(c){ save(LS_KEYS.CART, c); renderCart() }
+function addToCart(productId, qty=1){
+  const p = getProducts().find(x=>x.id===productId); if(!p) return alert('Product not found');
+  if(p.stock <= 0) return alert('Product out of stock');
+  const cart = getCart();
+  const existing = cart.find(i=>i.productId===productId);
+  if(existing){ existing.qty += qty }
+  else cart.push({id:uid('ci'), productId, qty});
+  saveCart(cart);
+}
+function removeCartItem(cartItemId){
+  let cart = getCart();
+  cart = cart.filter(i=>i.id !== cartItemId);
+  saveCart(cart);
+}
+function changeItemQty(cartItemId, qty){
+  const cart = getCart();
+  const item = cart.find(i=>i.id===cartItemId); if(!item) return;
+  item.qty = Math.max(1, qty);
+  saveCart(cart);
+}
+
+function renderCart(){
+  const list = $('#cartList'); list.innerHTML='';
+  const cart = getCart();
+  const products = getProducts();
+  if(cart.length===0){ list.innerHTML='<div class="muted">Cart is empty</div>'; $('#cartTotal').innerText='₹0'; $('#cartCount').innerText='0 items'; return }
+  let total = 0; let count = 0;
+  for(const c of cart){
+    const p = products.find(x=>x.id===c.productId);
+    if(!p) continue;
+    const linePrice = p.price * c.qty;
+    total += linePrice; count += c.qty;
+    const div = document.createElement('div'); div.className='cart-item';
+    div.innerHTML = `
+      <div style="flex:1">
+        <div style="font-weight:700">${p.name}</div>
+        <div class="muted small">₹${p.price} × <input type="number" min="1" value="${c.qty}" style="width:56px" data-qty="${c.id}"></div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:700">₹${linePrice}</div>
+        <div class="actions"><button data-remove="${c.id}">Remove</button></div>
+      </div>
+    `;
+    list.appendChild(div);
+  }
+  $('#cartTotal').innerText='₹' + total;
+  $('#cartCount').innerText=count + ' items';
+}
+
+// ---------- Checkout & Orders ----------
+function getOrders(){ return load(LS_KEYS.ORDERS, []) }
+function saveOrders(o){ save(LS_KEYS.ORDERS, o) }
+
+function checkout(){
+  const user = currentUser();
+  if(!user){ openModal('Login required', `<div>Please login or signup before checkout.</div><div style="margin-top:8px"><button id="toLoginFromCheckout">Login / Signup</button></div>`); return }
+  const cart = getCart();
+  if(cart.length===0) return alert('Cart empty');
+
+  // Build order form inside modal
+  let form = document.createElement('div');
+  form.innerHTML = `
+    <div class="muted small">Upload prescription (optional) and confirm delivery details.</div>
+    <div style="margin-top:8px">
+      <label>Delivery address</label><br><textarea id="addr" rows="2" style="width:100%"></textarea>
+    </div>
+    <div style="margin-top:8px">
+      <label>Upload prescription (image/pdf)</label><br>
+      <input type="file" id="presFile"/>
+      <div class="file-note">File is stored in localStorage as name only (prototype)</div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+      <button id="confirmOrderBtn">Confirm Order</button>
+      <button id="cancelOrderBtn">Cancel</button>
+    </div>
+  `;
+  openModal('Checkout', form.outerHTML);
+
+  // attach handlers
+  setTimeout(()=>{ // after modal DOM injected
+    $('#confirmOrderBtn').onclick = ()=>{
+      const addr = $('#addr').value.trim();
+      const f = $('#presFile').files[0];
+      const presName = f ? f.name : null;
+      const products = getProducts();
+      let total = 0;
+      const items = cart.map(ci=>{
+        const p = products.find(x=>x.id===ci.productId);
+        total += p.price * ci.qty;
+        return {productId:p.id, name:p.name, price:p.price, qty:ci.qty};
+      });
+      const order = {
+        id: uid('o'), userId: user.id, items, total, address:addr, prescriptionFileName:presName, createdAt:new Date().toISOString(), status:'Placed'
+      };
+      // reduce stock
+      let prods = getProducts();
+      for(const it of items){
+        const pi = prods.find(x=>x.id===it.productId);
+        if(pi) pi.stock = Math.max(0, pi.stock - it.qty);
+      }
+      saveProducts(prods);
+      const orders = getOrders(); orders.push(order); saveOrders(orders);
+      // clear cart
+      saveCart([]);
+      closeModal();
+      renderProducts();
+      renderCart();
+      renderOrders();
+      alert('Order placed! Order ID: ' + order.id);
+    };
+    $('#cancelOrderBtn').onclick = closeModal;
+    $('#toLoginFromCheckout')?.addEventListener('click', ()=>{ closeModal(); openAuthModal() });
+  }, 50);
+}
+
+function renderOrders(){
+  const container = $('#ordersList');
+  const user = currentUser();
+  if(!user){ container.innerHTML = '<div class="muted">Login to view your orders.</div>'; return }
+  const orders = getOrders().filter(o=>o.userId === user.id).sort((a,b)=> b.createdAt.localeCompare(a.createdAt));
+  if(orders.length===0) { container.innerHTML = '<div class="muted">No orders yet.</div>'; return }
+  container.innerHTML = '';
+  for(const o of orders){
+    const div = document.createElement('div'); div.className='card';
+    div.style.marginBottom='8px';
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between">
+        <div>
+          <div style="font-weight:700">Order ${o.id}</div>
+          <div class="muted small">${(new Date(o.createdAt)).toLocaleString()}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:700">₹${o.total}</div>
+          <div class="muted small">${o.status}</div>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        ${o.items.map(it=>`<div class="muted small">${it.name} × ${it.qty} — ₹${it.price*it.qty}</div>`).join('')}
+      </div>
+      <div style="margin-top:8px" class="muted small">Prescription: ${o.prescriptionFileName ? o.prescriptionFileName : 'Not provided'}</div>
+    `;
+    container.appendChild(div);
+  }
+}
+
+// ---------- Consultation requests ----------
+function saveConsultRequest(req){
+  const arr = load(LS_KEYS.CONSULT, []);
+  arr.push(req);
+  save(LS_KEYS.CONSULT, arr);
+}
+function renderConsultRequestsForAdmin(){
+  const arr = load(LS_KEYS.CONSULT, []);
+  if(arr.length===0) return `<div class="muted">No consult requests</div>`;
+  return arr.map(r=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><div><b>${r.subject}</b><div class="muted small">${r.name} · ${r.email}</div></div><div>${(new Date(r.when)).toLocaleString()}</div></div><div style="margin-top:8px">${r.note}</div></div>`).join('');
+}
+
+// ---------- Admin ----------
+function isAdminLogged(){
+  const user = currentUser(); return user && user.isAdmin;
+}
+function openAdminPanel(){
+  if(!isAdminLogged()){ openModal('Admin Login', `<div>Enter admin password to login</div><div style="margin-top:8px"><input id="adminPass" placeholder="Admin password"/></div><div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end"><button id="adminDo">Login</button><button id="adminCancel">Cancel</button></div>`); 
+    setTimeout(()=>{ $('#adminDo').onclick = ()=>{
+      const pass = $('#adminPass').value;
+      if(pass === 'admin123'){
+        // mark current session user as admin; if no user logged, create admin user auto
+        let user = currentUser();
+        if(!user){
+          const uemail = 'admin@pharm.app'; const uname='Admin';
+          const users = getUsers();
+          const adminUser = {id:uid('u'), email:uemail, name:uname, password:'admin123', isAdmin:true};
+          users.push(adminUser); saveUsers(users); setSession({userId:adminUser.id});
+        } else {
+          // flip flag
+          const users = getUsers(); const idx = users.findIndex(x=>x.id===user.id); if(idx>=0){ users[idx].isAdmin=true; saveUsers(users) }
+        }
+        closeModal();
+        renderAuthArea(); renderUserBadge();
+        alert('Logged in as admin.');
+      } else alert('Wrong password');
+    }; $('#adminCancel').onclick = closeModal }, 50);
+    return;
+  }
+  // show admin tools
+  const products = getProducts();
+  const html = `
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+      <div><b>Admin Panel</b><div class="muted small">Manage products & requests</div></div>
+      <div><button id="logoutAdmin">Logout Admin</button></div>
+    </div>
+    <div style="margin-top:10px">
+      <h4>Products</h4>
+      <div id="adminProducts">${products.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px;border-radius:6px;background:#fff;margin-bottom:6px"><div><b>${p.name}</b> <div class="muted small">${p.company} · ${p.category} · ₹${p.price} · ${p.stock} in stock</div></div><div><button data-edit="${p.id}">Edit</button> <button data-del="${p.id}">Delete</button></div></div>`).join('')}</div>
+    </div>
+    <div style="margin-top:10px">
+      <h4>Add / Edit Product</h4>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <input id="prod_id" type="hidden" />
+        <input id="prod_name" placeholder="Name" />
+        <input id="prod_company" placeholder="Company" />
+        <input id="prod_category" placeholder="Category (Analgesic, Antibiotic...)" />
+        <input id="prod_price" placeholder="Price (number)" />
+        <input id="prod_stock" placeholder="Stock (number)" />
+        <textarea id="prod_desc" rows="2" placeholder="Description"></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button id="saveProductBtn">Save Product</button>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <h4>Consultation Requests</h4>
+      <div id="consultRequests">${renderConsultRequestsForAdmin()}</div>
+    </div>
+  `;
+  openModal('Admin', html);
+
+  setTimeout(()=>{
+    $('#logoutAdmin').onclick = ()=>{
+      // remove admin flag if user exists
+      const user = currentUser();
+      if(user){
+        const users = getUsers(); const idx = users.findIndex(x=>x.id===user.id); if(idx>=0){ users[idx].isAdmin=false; saveUsers(users) }
+      }
+      closeModal(); renderUserBadge(); alert('Admin logged out');
+    };
+    $('#saveProductBtn').onclick = ()=>{
+      const id = $('#prod_id').value;
+      const name = $('#prod_name').value.trim(); if(!name) return alert('Name required');
+      const company = $('#prod_company').value.trim();
+      const category = $('#prod_category').value.trim() || 'Others';
+      const price = Number($('#prod_price').value) || 0;
+      const stock = Number($('#prod_stock').value) || 0;
+      const desc = $('#prod_desc').value.trim();
+      let products = getProducts();
+      if(id){
+        const idx = products.findIndex(p=>p.id===id); if(idx>=0){
+          products[idx] = {...products[idx], name, company, category, price, stock, description:desc};
+        }
+      } else {
+        products.push({id:uid('p'), name, company, category, price, stock, description:desc});
+      }
+      saveProducts(products);
+      alert('Saved.');
+      closeModal(); openAdminPanel();
+      renderProducts(); renderCart();
+    };
+    // edit handlers
+    document.querySelectorAll('[data-edit]').forEach(b=>{
+      b.onclick = ()=>{
+        const pid = b.getAttribute('data-edit');
+        const p = getProducts().find(x=>x.id===pid);
+        if(!p) return alert('Not found');
+        $('#prod_id').value = p.id;
+        $('#prod_name').value = p.name;
+        $('#prod_company').value = p.company;
+        $('#prod_category').value = p.category;
+        $('#prod_price').value = p.price;
+        $('#prod_stock').value = p.stock;
+        $('#prod_desc').value = p.description;
+      };
+    });
+    document.querySelectorAll('[data-del]').forEach(b=>{
+      b.onclick = ()=>{
+        const pid = b.getAttribute('data-del');
+        if(!confirm('Delete product?')) return;
+        let prods = getProducts().filter(x=>x.id!==pid); saveProducts(prods);
+        alert('Deleted');
+        closeModal(); openAdminPanel(); renderProducts();
+      };
+    });
+  }, 50);
+}
+
+// ---------- UI: modals ----------
+const modal = $('#modal');
+const modalBody = $('#modalBody');
+function openModal(title, content){
+  $('#modalTitle').innerText = title;
+  if(typeof content === 'string') modalBody.innerHTML = content; else modalBody.innerHTML = content.outerHTML;
+  modal.classList.remove('hidden');
+}
+function closeModal(){ modal.classList.add('hidden'); modalBody.innerHTML=''; }
+
+// ---------- Auth modal ----------
+function openAuthModal(){
+  const html = `
+    <div style="display:flex;gap:8px;justify-content:space-between">
+      <div><b>Login / Signup</b><div class="muted small">Create an account to save orders</div></div>
+      <div></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:10px">
+      <div style="flex:1">
+        <h4>Login</h4>
+        <input id="loginEmail" placeholder="Email" />
+        <input id="loginPass" placeholder="Password" type="password" />
+        <div style="display:flex;justify-content:flex-end;margin-top:8px"><button id="doLogin">Login</button></div>
+      </div>
+      <div style="flex:1">
+        <h4>Signup</h4>
+        <input id="signupName" placeholder="Full name" />
+        <input id="signupEmail" placeholder="Email" />
+        <input id="signupPass" placeholder="Password" type="password" />
+        <div style="display:flex;justify-content:flex-end;margin-top:8px"><button id="doSignup">Signup</button></div>
+      </div>
+    </div>
+  `;
+  openModal('Account', html);
+  setTimeout(()=>{
+    $('#doLogin').onclick = ()=>{
+      const e = $('#loginEmail').value.trim(), p = $('#loginPass').value;
+      if(!e||!p) return alert('Enter email and password');
+      const r = login(e,p);
+      if(!r.ok) return alert('Invalid login');
+      closeModal(); renderAuthArea(); renderUserBadge(); renderOrders();
+    };
+    $('#doSignup').onclick = ()=>{
+      const n = $('#signupName').value.trim(), e = $('#signupEmail').value.trim(), p = $('#signupPass').value;
+      if(!n||!e||!p) return alert('Fill all fields');
+      const r = signup(e,n,p);
+      if(!r.ok) return alert(r.msg || 'Signup failed');
+      closeModal(); renderAuthArea(); renderUserBadge(); renderOrders();
+    };
+  },50);
+}
+
+// ---------- UI render: account area -->
+function renderAuthArea(){
+  const area = $('#accountArea'); area.innerHTML = '';
+  const user = currentUser();
+  if(!user){
+    area.innerHTML = '<div class="muted">Not logged in.</div><div style="margin-top:8px"><button id="loginBtn2">Login / Signup</button></div>'
+    setTimeout(()=>{ $('#loginBtn2').onclick = openAuthModal }, 20);
+  } else {
+    area.innerHTML = `<div><b>${user.name}</b> <div class="muted small">${user.email}</div></div>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button id="logoutBtn">Logout</button>
+        <button id="myOrdersBtn">My Orders</button>
+      </div>`;
+    setTimeout(()=>{ $('#logoutBtn').onclick = ()=>{ logout(); }; $('#myOrdersBtn').onclick = ()=>{ showView('orders') } }, 20);
+  }
+}
+
+function renderUserBadge(){
+  const badge = $('#userBadge');
+  const user = currentUser();
+  if(user) badge.innerText = user.name + (user.isAdmin ? ' (Admin)' : '');
+  else badge.innerText = 'Guest';
+}
+
+// ---------- View management ----------
+function showView(name){
+  // hide all views and show requested
+  ['homeView','tipsView','consultView','ordersView'].forEach(id=> $('#'+id).classList.add('hidden'));
+  if(name==='home') $('#homeView').classList.remove('hidden');
+  else if(name==='tips') $('#tipsView').classList.remove('hidden');
+  else if(name==='consult') $('#consultView').classList.remove('hidden');
+  else if(name==='orders'){ $('#ordersView').classList.remove('hidden'); renderOrders() }
+}
+
+function openProductDetail(pid){
+  const p = getProducts().find(x=>x.id===pid);
+  if(!p) return alert('Not found');
+  openModal(p.name, `
+    <div>
+      <div class="muted small">${p.company} · ${p.category}</div>
+      <p>${p.description || ''}</p>
+      <p class="price">₹${p.price}</p>
+      <div class="muted small">${p.stock>0 ? p.stock + ' in stock' : 'Out of stock'}</div>
+      <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+        <input id="qtyPicker" type="number" min="1" value="1" style="width:80px"/>
+        <button id="addNow">Add to cart</button>
+      </div>
+    </div>
+  `);
+  setTimeout(()=>{
+    $('#addNow').onclick = ()=>{
+      const qty = Number($('#qtyPicker').value) || 1;
+      if(qty > p.stock) return alert('Not enough stock');
+      addToCart(pid, qty);
+      closeModal();
+    }
+  },30);
+}
+
+// ---------- Event bindings ----------
+document.addEventListener('click', (ev)=>{
+  const bt = ev.target;
+  // add from product
+  if(bt.dataset.add){ addToCart(bt.dataset.add); renderCart(); return }
+  if(bt.dataset.view){ openProductDetail(bt.dataset.view); return }
+  if(bt.dataset.remove){ removeCartItem(bt.dataset.remove); return }
+});
+
+$('#searchInput').addEventListener('input', ()=> renderProducts());
+$('#categoryFilter').addEventListener('change', ()=> renderProducts());
+$('#sortBy').addEventListener('change', ()=> renderProducts());
+$('#addSampleBtn').addEventListener('click', addSampleData);
+$('#checkoutBtn').addEventListener('click', checkout);
+$('#openAdminPanelBtn').addEventListener('click', openAdminPanel);
+$('#adminBtn').addEventListener('click', openAdminPanel);
+$('#loginBtn').addEventListener('click', openAuthModal);
+$('#closeModal').addEventListener('click', closeModal);
+
+$('#modal').addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); });
+
+// cart quantity change handler (delegated)
+$('#cartList').addEventListener('input', (e)=>{
+  const el = e.target;
+  if(el.dataset.qty){ changeItemQty(el.dataset.qty, Number(el.value)); }
+});
+
+// consultation form
+$('#consultForm').addEventListener('submit', (ev)=>{
+  ev.preventDefault();
+  const subject = $('#consultSubject').value.trim();
+  const note = $('#consultNote').value.trim();
+  const user = currentUser();
+  if(!subject) return alert('Enter subject');
+  const req = {id:uid('c'), subject, note, when:new Date().toISOString(), name: user ? user.name : 'Guest', email: user? user.email : 'guest' };
+  saveConsultRequest(req);
+  alert('Consultation requested. We will contact you (mock).');
+  $('#consultSubject').value=''; $('#consultNote').value='';
+});
+
+// modal clicks with dynamic handlers set inside functions
+
+// navigation links
+document.querySelectorAll('nav a').forEach(a=>{
+  a.addEventListener('click', (e)=>{ e.preventDefault(); showView(a.getAttribute('data-view')); });
+});
+
+// render on load
+renderProducts(); renderCart(); renderAuthArea(); renderUserBadge(); renderOrders();
+
+/* Initial: if no users, create demo guest user (password=guest) */
+if(getUsers().length===0){
+  saveUsers([{id:uid('u'), email:'user@demo', name:'Demo User', password:'demo123', isAdmin:false}]);
+}
+
+// quick keyboard: press A to add sample data (for convenience)
+document.addEventListener('keydown', (e)=>{ if(e.key==='A') addSampleData() });
+
+</script>
+</body>
+</html>
